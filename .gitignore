@@ -1,0 +1,5 @@
+# Nextflow run files and logs (not code)
+.nextflow*
+work/
+logs/
+results/

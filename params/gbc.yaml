@@ -1,0 +1,7 @@
+input: /home/sahmed14/gbc-rnaseq/samplesheet.csv
+outdir: /expanse/lustre/projects/gtw111/sahmed14/gbc_rnaseq/results
+fasta: /expanse/lustre/projects/gtw111/sahmed14/references/GRCh38.primary_assembly.genome.fa.gz
+gtf: /expanse/lustre/projects/gtw111/sahmed14/references/gencode.v46.primary_assembly.annotation.gtf.gz
+gencode: true
+aligner: star_salmon
+save_reference: true
