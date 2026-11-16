@@ -1,6 +1,6 @@
 sample,fastq_1,fastq_2,strandedness
 SRR30633525,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633525_1.fastq.gz,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633525_2.fastq.gz,auto
-SRR30633526,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633526_1.fastq.gz,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633526_2.fastq.gz,auto
+SRR30633524,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633524_1.fastq.gz,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633524_2.fastq.gz,auto
 SRR30633527,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633527_1.fastq.gz,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633527_2.fastq.gz,auto
 SRR30633530,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633530_1.fastq.gz,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633530_2.fastq.gz,auto
 SRR30633531,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633531_1.fastq.gz,/expanse/lustre/projects/gtw111/sahmed14/gbc_data/fastq/SRR30633531_2.fastq.gz,auto
