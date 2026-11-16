@@ -1,0 +1,8 @@
+pydeseq2
+gseapy
+pandas
+numpy
+scipy
+scikit-learn
+matplotlib
+seaborn
