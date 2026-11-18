@@ -1,0 +1,55 @@
+# =====================================================================
+# Downstream analysis settings: gallbladder cancer (GSE276931)
+# Every choice a user might want to change lives here, not in the code.
+# Paths are relative to the repository root.
+# =====================================================================
+
+# ---- Input / output -------------------------------------------------
+# Gene-level counts from nf-core/rnaseq (star_salmon/ folder).
+# "length_scaled" counts are corrected for transcript-length differences
+# between samples; recommended when the DE tool cannot take tximport
+# offsets (PyDESeq2 cannot).
+counts: data/salmon.merged.gene_counts_length_scaled.tsv
+metadata: metadata/samples.csv        # columns: sample, condition, patient, ...
+outdir: analysis_results
+
+# ---- Experimental design -------------------------------------------
+# Paired design: compare tumor vs adjacent *within* each patient.
+# For an unpaired analysis use "~ condition".
+design: "~ patient + condition"
+condition_column: condition
+reference: adjacent                   # baseline group
+treatment: tumor                      # group compared against the baseline
+
+# ---- Pre-filtering --------------------------------------------------
+# Keep genes with at least `min_count` reads in at least `min_samples` samples.
+min_count: 10
+min_samples: 3
+
+# ---- Significance thresholds --------------------------------------
+padj_cutoff: 0.05                     # Benjamini-Hochberg adjusted p-value
+lfc_cutoff: 1.0                       # |log2 fold change| > 1  (= 2-fold)
+
+# ---- Plots ----------------------------------------------------------
+pca_top_genes: 500                    # most variable genes used for PCA
+heatmap_top_genes: 50                 # top DEGs shown in the heatmap
+label_genes: [CDCA3, CDK1, CENPF, KIF14, NEK2, NUF2, KIF18A]
+
+# ---- Enrichment (needs internet: gene sets come from Enrichr) ------
+run_enrichment: true
+gsea_gene_sets: [MSigDB_Hallmark_2020, KEGG_2021_Human]
+ora_gene_sets: [GO_Biological_Process_2023, KEGG_2021_Human]
+gsea_permutations: 1000
+seed: 42
+n_cpus: 4
+
+# ---- Published results to compare against --------------------------
+# Gao et al. 2025, Carcinogenesis 46(2):bgaf019 (deposited GSE276931)
+paper:
+  citation: "Gao M et al. (2025) Carcinogenesis 46(2):bgaf019"
+  validated_up_genes: [CDCA3, CDK1, CENPF, KIF14, NEK2, NUF2, KIF18A]
+  n_degs: 1938
+  n_up: 876
+  n_down: 1062
+  pvalue_cutoff: 0.05                 # the authors used the unadjusted P value
+  lfc_cutoff: 1.0
