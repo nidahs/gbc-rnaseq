@@ -33,7 +33,7 @@ class AnalysisConfig:
     min_samples: int = 3
     padj_cutoff: float = 0.05
     lfc_cutoff: float = 1.0
-    pca_top_genes: int = 500
+    pca_top_genes: int | None = 500
     heatmap_top_genes: int = 50
     label_genes: list[str] = field(default_factory=list)
     run_enrichment: bool = True

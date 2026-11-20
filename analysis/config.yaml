@@ -31,8 +31,7 @@ padj_cutoff: 0.05                     # Benjamini-Hochberg adjusted p-value
 lfc_cutoff: 1.0                       # |log2 fold change| > 1  (= 2-fold)
 
 # ---- Plots ----------------------------------------------------------
-pca_top_genes: 500                    # most variable genes used for PCA
-heatmap_top_genes: 50                 # top DEGs shown in the heatmap
+pca_top_genes: null                   # null = all genes after filtering; or a number, e.g. 500heatmap_top_genes: 50                 # top DEGs shown in the heatmap
 label_genes: [CDCA3, CDK1, CENPF, KIF14, NEK2, NUF2, KIF18A]
 
 # ---- Enrichment (needs internet: gene sets come from Enrichr) ------

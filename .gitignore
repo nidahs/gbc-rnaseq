@@ -6,3 +6,4 @@ results/
 .venv/
 .idea/
 __pycache__/
+plot_test/
