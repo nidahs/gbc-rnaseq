@@ -1,9 +1,9 @@
 # Gallbladder Cancer vs. Adjacent Tissue: Bulk RNA-seq Analysis
 
-This project compares gene expression in gallbladder cancer (GBC) with adjacent normal
-tissue next to the tumor from the same patients. We started from
-the raw sequencing files, processed them on the SDSC Expanse supercomputer with the
-nf-core/rnaseq pipeline, got a table of gene counts, and then analyzed it in
+This project compares gene expression in **gallbladder cancer (GBC)** with **normal
+tissue next to the tumor (adjacent tissue)** from the same patients. We started from
+the raw sequencing files, processed them on the **SDSC Expanse** supercomputer with the
+**nf-core/rnaseq** pipeline, got a table of gene counts, and then analyzed it in
 Python (DESeq2, PCA, volcano plot, heatmap, GSEA). At the end we compare our results
 with the paper the data came from.
 
@@ -137,29 +137,113 @@ there were, how good their quality was, and how many lined up to the genome.
   good, so we kept it. Differences in read depth between samples are corrected by DESeq2's
   normalization.
 
-### How to run it on Expanse
+### How to run it (on Expanse or another Slurm cluster)
 
-1. Set up the course environment on Expanse (conda environment with Java 17 and
-   Nextflow 25.04.8, plus the Singularity module).
-2. Download the FASTQ files from SRA with `prefetch` and `fasterq-dump`.
-3. Download the reference genome (GENCODE v46).
-4. Test that everything works with nf-core's small built-in test:
-   ```bash
-   sbatch scripts/run_rnaseq.sh params/test.yaml test,singularity
-   ```
-5. Run the real data:
-   ```bash
-   sbatch scripts/run_rnaseq.sh params/gbc.yaml singularity
-   ```
-6. Check on the job with `squeue -u $USER`.
+**No hard coding here either:** the scripts don't contain an account name, a user
+name, folder paths or software versions. All the cluster settings are in **one file**,
+[`conf/cluster.env`](conf/cluster.env), and the data settings are in a params file
+and a list of run IDs. To run this on your own account or your own data, you only
+edit those files, never the scripts.
 
-| File | What it's for |
-|---|---|
-| `scripts/run_rnaseq.sh` | The Slurm job that starts the pipeline |
-| `conf/expanse.config` | Tells Nextflow how to submit each step to Slurm on Expanse |
-| `params/gbc.yaml` | Pipeline settings: samplesheet, genome files, aligner, output folder |
-| `params/test.yaml` | Settings for the small test run |
-| `samplesheet.csv` | Lists each sample and its two FASTQ files |
+**Step 0: get the code onto the cluster**
+
+```bash
+git clone git@github.com:nidahs/gbc-rnaseq.git
+cd gbc-rnaseq
+```
+
+Run every command below from this folder.
+
+**Step 1: set your cluster settings (one time)**
+
+Open `conf/cluster.env` and change the values for your account:
+
+| Setting | What it is | Our value |
+|---|---|---|
+| `SBATCH_ACCOUNT` | Your Slurm allocation | `gtw111` |
+| `SBATCH_PARTITION` | Which queue to use | `shared` |
+| `SBATCH_CONSTRAINT` | Node type (Expanse needs `lustre`; delete the line on other clusters) | `lustre` |
+| `WORK_ROOT` | A big storage folder for FASTQs and pipeline files | `/expanse/lustre/projects/$SBATCH_ACCOUNT/$USER` |
+| `CLUSTER_MODULES`, `SRA_MODULES` | Software modules to load | Expanse's Singularity, Anaconda and SRA Toolkit modules |
+| `NEXTFLOW_CONDA_ENV` | The conda environment with Java and Nextflow | `$WORK_ROOT/envs/nextflow_env` |
+| `RNASEQ_VERSION` | nf-core/rnaseq version | `3.22.1` |
+
+Then load the settings. **Do this every time you log in**, before any `sbatch`:
+
+```bash
+source conf/cluster.env
+mkdir -p logs
+```
+
+If you forget, the scripts stop right away with a message telling you to run it.
+
+**Step 2: look up the samples (optional)**
+
+```bash
+bash scripts/fetch_metadata.sh GSE276931 PRJNA1159763 metadata
+```
+
+Downloads the GEO and SRA records and prints which SRA run is which sample, so you
+can choose your samples. Put the run IDs you want, one per line, in a text file.
+Ours is [`metadata/run_list.txt`](metadata/run_list.txt).
+
+**Step 3: download the FASTQ files**
+
+```bash
+sbatch scripts/download_fastq.sh metadata/run_list.txt $WORK_ROOT/fastq
+```
+
+Downloads both FASTQ files for each run and compresses them. If the job stops
+partway, just submit it again: finished runs are skipped.
+
+**Step 4: make the samplesheet**
+
+```bash
+bash scripts/make_samplesheet.sh metadata/run_list.txt $WORK_ROOT/fastq samplesheet.csv
+```
+
+Writes `samplesheet.csv`, the list of samples and FASTQ files that nf-core/rnaseq reads.
+
+**Step 5: get a reference genome**
+
+Download a genome FASTA and a matching annotation GTF into `$WORK_ROOT`. We used
+GENCODE release 46 (`GRCh38.primary_assembly.genome.fa.gz` and
+`gencode.v46.primary_assembly.annotation.gtf.gz`) and checked them with GENCODE's MD5
+checksums.
+
+**Step 6: write your params file**
+
+```bash
+cp params/template.yaml params/my_study.yaml
+```
+
+Fill in the `<...>` values: the samplesheet, the output folder and the genome
+files. Ours is [`params/gbc.yaml`](params/gbc.yaml).
+
+**Step 7: test, then run**
+
+```bash
+sbatch scripts/run_rnaseq.sh params/test.yaml test,singularity   # small built-in test (~30 min)
+sbatch scripts/run_rnaseq.sh params/my_study.yaml singularity     # your data
+squeue -u $USER                                                   # check on your jobs
+```
+
+The run job starts Nextflow, which then submits every pipeline step as its own Slurm
+job. If the run stops, submit the same command again: it continues from the last
+finished step (`-resume`).
+
+| File | What it's for | Edit it? |
+|---|---|---|
+| `conf/cluster.env` | Your account, partition, folders, modules, pipeline version | **Yes** |
+| `params/template.yaml` | Blank pipeline settings to copy | Copy it |
+| `params/gbc.yaml` | Our pipeline settings | Only for this dataset |
+| `params/test.yaml` | Settings for the built-in test | No |
+| `metadata/run_list.txt` | The SRA run IDs to download | **Yes**, for your samples |
+| `conf/expanse.config` | Tells Nextflow how to submit each step to Slurm (reads `cluster.env`) | No |
+| `scripts/fetch_metadata.sh` | Downloads GEO/SRA sample records | No |
+| `scripts/download_fastq.sh` | Downloads and compresses FASTQ files | No |
+| `scripts/make_samplesheet.sh` | Builds `samplesheet.csv` | No |
+| `scripts/run_rnaseq.sh` | Starts nf-core/rnaseq | No |
 
 **Output we kept:** `data/salmon.merged.gene_counts_length_scaled.tsv` (the gene count
 table) and the MultiQC report. Everything after this runs on a laptop.
@@ -439,11 +523,12 @@ gbc-rnaseq/
 │   ├── figures/                   # PCA, volcano, heatmap, GSEA plots
 │   └── tables/                    # DEGs, counts, PCA, GSEA, ORA tables
 ├── data/                          # gene count table from nf-core/rnaseq
-├── metadata/                      # sample table + original GEO/SRA records
+├── metadata/                      # sample table, run list, original GEO/SRA records
 ├── reports/multiqc_report.html    # quality control report
-├── scripts/run_rnaseq.sh          # Slurm job for nf-core/rnaseq on Expanse
-├── conf/expanse.config            # Nextflow settings for Expanse
-├── params/                        # nf-core/rnaseq settings (test and real run)
+├── conf/cluster.env               # ALL cluster settings (account, folders, modules)
+├── conf/expanse.config            # Nextflow settings for Slurm on Expanse
+├── scripts/                       # download, samplesheet and pipeline scripts
+├── params/                        # nf-core/rnaseq settings (template, test, real run)
 ├── samplesheet.csv                # FASTQ files for nf-core/rnaseq
 ├── requirements.txt               # Python packages
 └── requirements-lock.txt          # exact package versions
@@ -452,4 +537,5 @@ gbc-rnaseq/
 ## 11. Acknowledgements
 
 Data from Gao et al. (2025), GEO GSE276931. Computing on SDSC Expanse (allocation
-gtw111). AI assistance used for code debugging. Analysis was run locally by myself. 
+gtw111). Made with help from Claude (Anthropic); the chat is included with the project
+submission.
