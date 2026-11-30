@@ -1,54 +1,133 @@
-# =====================================================================
-# Downstream analysis settings: gallbladder cancer (GSE276931)
-# Every choice a user might want to change lives here, not in the code.
-# Paths are relative to the repository root.
-# =====================================================================
+# To analyze other data, copy this file, edit it, and run:
+    #python run_analysis.py --config path/to/your_config.yaml
+#Paths are read from the folder you run the command in
 
-# ---- Input / output -------------------------------------------------
-# Gene-level counts from nf-core/rnaseq (star_salmon/ folder).
-# "length_scaled" counts are corrected for transcript-length differences
-# between samples; recommended when the DE tool cannot take tximport
-# offsets (PyDESeq2 cannot).
+#Input/output:
+# Gene count table made by nf-core/rnaseq (results/star_salmon/ folder).
+# "length_scaled" counts are corrected for differences in transcript
+# length between samples; recommended because PyDESeq2 cannot take
+# the tximport length offsets that R's DESeq2 can.
 counts: data/salmon.merged.gene_counts_length_scaled.tsv
-metadata: metadata/samples.csv        # columns: sample, condition, patient, ...
+
+# Sample sheet: one row per sample, saying which group (and pair) it belongs to
+metadata: metadata/samples.csv
+
+# Folder where all tables and figures are written (created if missing)
 outdir: analysis_results
 
-# ---- Experimental design -------------------------------------------
-# Paired design: compare tumor vs adjacent *within* each patient.
-# For an unpaired analysis use "~ condition".
-design: "~ patient + condition"
+# ---- Sample sheet columns -------------------------------------------
+# Names of the columns in the sample sheet, so the code never assumes them.
+
+# Column with the sample IDs; these must match the count table's column names
+sample_column: sample
+
+# Column with the groups being compared (here: tumor / adjacent)
 condition_column: condition
-reference: adjacent                   # baseline group
-treatment: tumor                      # group compared against the baseline
+
+# Column linking samples that belong together (here: the same patient).
+# Used to draw pair lines on the PCA and to sort the heatmap.
+# Set to null if the samples are not paired.
+pair_column: patient
+
+# Column with the names to show on plots (here: GBC-1, AT-1, ...).
+# Set to null to show the sample IDs instead.
+label_column: geo_title
+
+# ---- Experimental design -------------------------------------------
+# Formula telling DESeq2 what explains each gene's expression.
+# "~ patient + condition" = paired design: the tumor effect is measured
+# within each patient, after removing differences between patients.
+# For an unpaired study use "~ condition" (and set pair_column: null).
+design: "~ patient + condition"
+
+# Baseline group: fold changes are measured relative to this group
+reference: adjacent
+
+# Group compared against the baseline: positive log2 fold change = higher here
+treatment: tumor
 
 # ---- Pre-filtering --------------------------------------------------
-# Keep genes with at least `min_count` reads in at least `min_samples` samples.
+# Genes with too few reads can't be tested reliably and make the
+# multiple-testing correction stricter, so they are removed first.
+
+# Minimum number of reads a gene needs in a sample ...
 min_count: 10
+
+# ... in at least this many samples (here: the size of one group)
 min_samples: 3
 
 # ---- Significance thresholds --------------------------------------
-padj_cutoff: 0.05                     # Benjamini-Hochberg adjusted p-value
-lfc_cutoff: 1.0                       # |log2 fold change| > 1  (= 2-fold)
+# A gene counts as differentially expressed only if it passes BOTH.
+
+# Adjusted p-value cutoff (Benjamini-Hochberg false discovery rate)
+padj_cutoff: 0.05
+
+# Minimum |log2 fold change|: 1 means at least a 2-fold change up or down
+lfc_cutoff: 1.0
 
 # ---- Plots ----------------------------------------------------------
-pca_top_genes: null                   # null = all genes after filtering; or a number, e.g. 500heatmap_top_genes: 50                 # top DEGs shown in the heatmap
+# One color per group (hex codes). The treatment group's color is also
+# used for "up" genes and gene sets, the reference group's for "down".
+# Groups not listed here get default colors.
+group_colors:
+  tumor: "#5B1E33"            # reddish plum
+  adjacent: "#066666"         # teal
+
+# Number of most-variable genes used for the PCA; null = all genes after filtering
+pca_top_genes: null
+
+# Number of top differentially expressed genes (smallest padj) shown in the heatmap
+heatmap_top_genes: 50
+
+# Number of most significant up- AND down-regulated genes labeled on the volcano plot
+volcano_top_genes: 10
+
+# Genes always labeled (in bold) on the volcano plot: here, the paper's validated genes
 label_genes: [CDCA3, CDK1, CENPF, KIF14, NEK2, NUF2, KIF18A]
 
 # ---- Enrichment (needs internet: gene sets come from Enrichr) ------
+# Turn pathway analysis on (true) or off (false), e.g. when offline
 run_enrichment: true
+
+# Species name Enrichr uses to look up genes (e.g. human, mouse)
+organism: human
+
+# Gene-set libraries for GSEA, which ranks ALL genes by the DESeq2 statistic
 gsea_gene_sets: [MSigDB_Hallmark_2020, KEGG_2021_Human]
+
+# Gene-set libraries for over-representation analysis of the significant genes
 ora_gene_sets: [GO_Biological_Process_2023, KEGG_2021_Human]
+
+# GSEA skips gene sets smaller than this (too few genes to be reliable) ...
+gsea_min_size: 15
+
+# ... or larger than this (too broad to be informative)
+gsea_max_size: 500
+
+# Number of random shuffles GSEA uses to judge significance (more = more precise, slower)
 gsea_permutations: 1000
+
+# Fixed random seed so GSEA gives the same results every run
 seed: 42
+
+# Number of CPU cores PyDESeq2 and GSEA may use
 n_cpus: 4
 
 # ---- Published results to compare against --------------------------
+# Numbers from the original study, used to check our results against it.
 # Gao et al. 2025, Carcinogenesis 46(2):bgaf019 (deposited GSE276931)
 paper:
+  # Reference shown in the comparison report
   citation: "Gao M et al. (2025) Carcinogenesis 46(2):bgaf019"
+  # Genes the authors confirmed as higher in tumor by qRT-PCR
   validated_up_genes: [CDCA3, CDK1, CENPF, KIF14, NEK2, NUF2, KIF18A]
+  # Total number of differentially expressed genes they reported ...
   n_degs: 1938
+  # ... how many were higher in tumor ...
   n_up: 876
+  # ... and how many were lower
   n_down: 1062
-  pvalue_cutoff: 0.05                 # the authors used the unadjusted P value
+  # The authors' p-value cutoff (unadjusted P, looser than our padj)
+  pvalue_cutoff: 0.05
+  # The authors' fold-change cutoff
   lfc_cutoff: 1.0
