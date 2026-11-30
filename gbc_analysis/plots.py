@@ -1,18 +1,18 @@
 """Figures: PCA, volcano plot, heatmap of top DEGs, GSEA bar chart."""
 
-from __future__ import annotations        # allows types like "str | None"
+from __future__ import annotations        #allows types like "str | None"
 
-from pathlib import Path                   # file paths
+from pathlib import Path                   #file paths
 
-import matplotlib.pyplot as plt            # drawing plots
-import numpy as np                         # math on arrays
-import pandas as pd                        # tables
-import seaborn as sns                      # heatmap and color palettes
-from adjustText import adjust_text         # moves gene labels so they don't overlap
-from sklearn.decomposition import PCA      # principal component analysis
+import matplotlib.pyplot as plt            #drawing plots
+import numpy as np                         #math on arrays
+import pandas as pd                        #tables
+import seaborn as sns                      #heatmap and color palettes
+from adjustText import adjust_text         #moves gene labels so they don't overlap
+from sklearn.decomposition import PCA      #principal component analysis
 
-# fallback colors for "up", "down" and "not significant"; the pipeline
-# normally replaces up/down with the group colors from config.yaml
+#fallback colors for "up", "down" and "not significant"; the pipeline
+#normally replaces up/down with the group colors from config.yaml
 UP, DOWN, NS = "#C0392B", "#2E86C1", "#B3B3B3"
 
 
@@ -41,8 +41,11 @@ def _group_colors(levels: list[str], colors: dict[str, str] | None) -> dict[str,
 
 def pca(vst: pd.DataFrame, metadata: pd.DataFrame, condition_column: str,
         top_n: int | None, out: Path, colors: dict[str, str] | None = None,
-        label_column: str | None = None, pair_column: str | None = None) -> pd.DataFrame:
-    """PCA plot of the samples. Uses the top_n most variable genes, or all if None."""
+        label_column: str | None = None, pair_column: str | None = None,
+        values: str = "VST") -> pd.DataFrame:
+    """PCA plot of the samples. Uses the top_n most variable genes, or all if None.
+        values: what the numbers are, shown in the title (e.g. "VST", "log2 Normalized Counts").
+    """
     # rank genes by how much they vary across samples, most variable first
     genes = vst.var(axis=0).sort_values(ascending=False).index
     top = genes if top_n is None else genes[:top_n]
@@ -88,7 +91,7 @@ def pca(vst: pd.DataFrame, metadata: pd.DataFrame, condition_column: str,
     # title, with a second line saying which genes were used
     genes_used = (f"All {len(top):,} Genes" if top_n is None
                   else f"Top {len(top):,} Most Variable Genes")
-    ax.set_title(f"Principal Component Analysis\n{genes_used} (VST)", fontsize=11)
+    ax.set_title(f"Principal Component Analysis\n{genes_used} ({values})", fontsize=11)
     ax.legend(title=nice_name(condition_column), frameon=False)
     fig.tight_layout()
     fig.savefig(out, dpi=200)                       # save as an image file

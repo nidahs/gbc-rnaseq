@@ -2,6 +2,7 @@
 
 from __future__ import annotations        # allows types like "str | None"
 
+import numpy as np
 import pandas as pd                        # tables
 from pydeseq2.dds import DeseqDataSet      # fits the DESeq2 model
 from pydeseq2.default_inference import DefaultInference   # controls CPU use
@@ -85,6 +86,16 @@ class DifferentialExpression:
         self.vst = pd.DataFrame(self.dds.layers["vst_counts"],
                                 index=samples, columns=genes)
         return self.results
+
+    def log_normalized(self, counts: pd.DataFrame) -> pd.DataFrame:
+        """log2(normalized count + 1) for any set of genes, e.g. ALL genes before filtering.
+
+        Uses DESeq2's own size factors (one per sample, for sequencing depth).
+        Since normalized = raw / size factor for every gene, dividing the raw
+        totals by the normalized totals gives back each sample's size factor.
+        """
+        size_factors = self.data.counts.sum(axis=1) / self.normalized.sum(axis=1)
+        return np.log2(counts.div(size_factors, axis=0) + 1)
 
     def significant(self, padj_cutoff: float, lfc_cutoff: float) -> pd.DataFrame:
         """Genes that pass BOTH thresholds (the DEGs)."""

@@ -74,7 +74,9 @@ group_colors:
   adjacent: "#066666"         # teal
 
 # Number of most-variable genes used for the PCA; null = all genes after filtering
-pca_top_genes: null
+pca_all_genes: true           # true = PCA on ALL genes (no filtering, log2 normalized counts)
+                              # false = only genes that passed filtering (VST)
+pca_top_genes: null           # null = use every gene; or a number, e.g. 500 most variable
 
 # Number of top differentially expressed genes (smallest padj) shown in the heatmap
 heatmap_top_genes: 50

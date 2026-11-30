@@ -1,10 +1,14 @@
-"""Run the whole downstream analysis, using only the settings in the config."""
+""""Run the whole downstream analysis, using only the settings in the config."""
 from __future__ import annotations   # lets us write types like "int | None"
+
+import argparse                      # reads options typed after the command
+from pathlib import Path             # to check that the config file exists
 
 import matplotlib                    # the plotting library
 
 matplotlib.use("Agg")  # write figures to files; no pop-up windows
 
+from . import compare                        # comparison with the paper
 from . import plots                          # our plotting functions (step 5)
 from .config import AnalysisConfig           # our settings class (step 2)
 from .data import ExpressionData             # loading counts + metadata (step 3)
@@ -22,10 +26,10 @@ def run(cfg: AnalysisConfig) -> None:
 
     # ---- 1. load and filter ----
     print("1/4 Loading data")
-    data = ExpressionData.from_files(cfg.counts, cfg.metadata,
-                                     cfg.sample_column, cfg.condition_column)
-    n_before = data.counts.shape[1]                                   # genes before filtering
-    data = data.filter_low_counts(cfg.min_count, cfg.min_samples)     # drop barely-expressed genes
+    all_data = ExpressionData.from_files(cfg.counts, cfg.metadata,
+                                         cfg.sample_column, cfg.condition_column)
+    n_before = all_data.counts.shape[1]                               # genes before filtering
+    data = all_data.filter_low_counts(cfg.min_count, cfg.min_samples) # drop barely-expressed genes
     print(f"  kept {data.counts.shape[1]} of {n_before} genes "
           f"(>= {cfg.min_count} reads in >= {cfg.min_samples} samples)")
     print(data.summary())                                             # samples per group
@@ -48,6 +52,18 @@ def run(cfg: AnalysisConfig) -> None:
     print(f"  {counts['total']} significant genes: {counts['up']} up, {counts['down']} down "
           f"(padj < {cfg.padj_cutoff}, |log2FC| > {cfg.lfc_cutoff})")
 
+    # compare with the original paper (only if the "paper:" section is filled in)
+    if cfg.paper.validated_up_genes or cfg.paper.n_degs:
+        counts_table = compare.deg_counts(de, cfg.paper, cfg.padj_cutoff, cfg.lfc_cutoff)
+        genes_table = compare.paper_genes(results, cfg.paper.validated_up_genes, cfg.padj_cutoff)
+        counts_table.to_csv(tables / "comparison_deg_counts.csv", index=False)
+        genes_table.to_csv(tables / "comparison_paper_genes.csv", index=False)
+        paper_cut = counts_table.loc[1]                      # row 2: ours at the paper's cutoff
+        print(f"  at the paper's cutoff: {paper_cut['total']} genes "
+              f"({paper_cut['up']} up, {paper_cut['down']} down); paper: {cfg.paper.n_degs}")
+        if len(genes_table) > 0:
+            print("  " + compare.summary(genes_table))
+
     # ---- 3. plots ----
     print("3/4 Plots")
     # "up" genes are higher in the treatment group, so they get its color;
@@ -55,9 +71,17 @@ def run(cfg: AnalysisConfig) -> None:
     up_color = cfg.group_colors.get(cfg.treatment, plots.UP)
     down_color = cfg.group_colors.get(cfg.reference, plots.DOWN)
 
-    # PCA: also save the coordinates so the numbers can be checked
-    pcs = plots.pca(de.vst, data.metadata, cfg.condition_column, cfg.pca_top_genes,
-                    figs / "pca.png", cfg.group_colors, cfg.label_column, cfg.pair_column)
+    # PCA: on ALL genes (no filtering) or only the filtered genes, set in config.yaml
+    if cfg.pca_all_genes:
+        pca_input = de.log_normalized(all_data.counts)        # every gene, log2(normalized + 1)
+        pca_values = "log2 Normalized Counts"
+    else:
+        pca_input = de.vst                                    # filtered genes, VST
+        pca_values = "VST"
+    pcs = plots.pca(pca_input, data.metadata, cfg.condition_column, cfg.pca_top_genes,
+                    figs / "pca.png", cfg.group_colors, cfg.label_column, cfg.pair_column,
+                    pca_values)
+    # also save the coordinates so the numbers can be checked
     pcs.to_csv(tables / "pca_coordinates.csv")
 
     # volcano: the title is built from the group names in the config
@@ -105,3 +129,26 @@ def run(cfg: AnalysisConfig) -> None:
                 table.to_csv(tables / f"ora_{direction}_{gs}.csv", index=False)
 
     print(f"Done. Results in {out}/")
+
+
+def main() -> None:
+    """Command line: python -m gbc_analysis.pipeline --config my_config.yaml"""
+    parser = argparse.ArgumentParser(
+        description="Downstream RNA-seq analysis (DESeq2, PCA, volcano plot, heatmap, GSEA). "
+                    "All settings come from a YAML file.")
+    parser.add_argument("--config", default="analysis/config.yaml",
+                        help="YAML settings file (default: analysis/config.yaml)")
+    args = parser.parse_args()                    # read what the user typed
+
+    # stop early with a short, clear message if the config file isn't there
+    if not Path(args.config).exists():
+        parser.error(f"config file not found: {args.config}\n"
+                     f"(looked in {Path.cwd()}; run this from the repository root "
+                     f"or give the full path)")
+
+    run(AnalysisConfig.from_yaml(args.config))   # load the settings and run everything
+
+
+# only run main() when this file is started from the command line (not when imported)
+if __name__ == "__main__":
+    main()

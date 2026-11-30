@@ -1,0 +1,4 @@
+analysis,total,up,down
+"This analysis (padj < 0.05, |log2FC| > 1)",1450,806,644
+"This analysis at the paper's cutoff (P < 0.05, |log2FC| > 1)",2997,1442,1555
+Paper: Gao M et al. (2025) Carcinogenesis 46(2):bgaf019,1938,876,1062

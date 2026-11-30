@@ -59,7 +59,8 @@ class AnalysisConfig:
     # plots
     # dictionary of group name -> color; default_factory gives an empty one
     group_colors: dict[str, str] = field(default_factory=dict)
-    pca_top_genes: int | None = 500       # genes for PCA (None = all)
+    pca_all_genes: bool = True
+    pca_top_genes: int | None = None
     heatmap_top_genes: int = 50           # genes in the heatmap
     volcano_top_genes: int = 10           # genes labeled per direction
     label_genes: list[str] = field(default_factory=list)   # always labeled
