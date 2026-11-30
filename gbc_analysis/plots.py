@@ -85,10 +85,10 @@ def pca(vst: pd.DataFrame, metadata: pd.DataFrame, condition_column: str,
             if len(sub) == 2:
                 ax.plot(sub.PC1, sub.PC2, color="grey", lw=0.8, ls="--", zorder=0)
 
-    # axis labels show how much variation each axis explains
+    #axis labels show how much variation each axis explains
     ax.set_xlabel(f"PC1 ({var[0]:.1f}% Variance)")
     ax.set_ylabel(f"PC2 ({var[1]:.1f}% Variance)")
-    # title, with a second line saying which genes were used
+    #title, with a second line saying which genes were used
     genes_used = (f"All {len(top):,} Genes" if top_n is None
                   else f"Top {len(top):,} Most Variable Genes")
     ax.set_title(f"Principal Component Analysis\n{genes_used} ({values})", fontsize=11)

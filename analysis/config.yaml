@@ -3,38 +3,36 @@
 #Paths are read from the folder you run the command in
 
 #Input/output:
-# Gene count table made by nf-core/rnaseq (results/star_salmon/ folder).
-# "length_scaled" counts are corrected for differences in transcript
-# length between samples; recommended because PyDESeq2 cannot take
-# the tximport length offsets that R's DESeq2 can.
+#Gene count table made by nf-core/rnaseq (results/star_salmon/ folder).
+#"length_scaled" counts are corrected for differences in transcript
+#length between samples; recommended because PyDESeq2 cannot take the tximport length offsets that R's DESeq2 can.
 counts: data/salmon.merged.gene_counts_length_scaled.tsv
 
-# Sample sheet: one row per sample, saying which group (and pair) it belongs to
+#sample sheet: one row per sample, saying which group (and pair) it belongs to
 metadata: metadata/samples.csv
 
-# Folder where all tables and figures are written (created if missing)
+#Folder where all tables and figures are
 outdir: analysis_results
 
-# ---- Sample sheet columns -------------------------------------------
-# Names of the columns in the sample sheet, so the code never assumes them.
+#names of the columns in the sample sheet, so the code doesn't assume them.
 
-# Column with the sample IDs; these must match the count table's column names
+#column with the sample IDs; these must match the count table's column names
 sample_column: sample
 
-# Column with the groups being compared (here: tumor / adjacent)
+#column with the groups being compared (here: tumor / adjacent)
 condition_column: condition
 
-# Column linking samples that belong together (here: the same patient).
-# Used to draw pair lines on the PCA and to sort the heatmap.
-# Set to null if the samples are not paired.
+#column linking samples that belong together (here: the same patient).
+#used to draw pair lines on the PCA and to sort the heatmap.
+#set to null if the samples are not paired.
 pair_column: patient
 
-# Column with the names to show on plots (here: GBC-1, AT-1, ...).
-# Set to null to show the sample IDs instead.
+#column with the names to show on plots (here: GBC-1, AT-1, ...).
+#set to null to show the sample IDs instead.
 label_column: geo_title
 
-# ---- Experimental design -------------------------------------------
-# Formula telling DESeq2 what explains each gene's expression.
+#Experimental design
+#formula telling DESeq2 what explains each gene's expression.
 # "~ patient + condition" = paired design: the tumor effect is measured
 # within each patient, after removing differences between patients.
 # For an unpaired study use "~ condition" (and set pair_column: null).
@@ -95,7 +93,7 @@ run_enrichment: true
 organism: human
 
 # Gene-set libraries for GSEA, which ranks ALL genes by the DESeq2 statistic
-gsea_gene_sets: [MSigDB_Hallmark_2020, KEGG_2021_Human]
+gsea_gene_sets: [MSigDB_Hallmark_2020]
 
 # Gene-set libraries for over-representation analysis of the significant genes
 ora_gene_sets: [GO_Biological_Process_2023, KEGG_2021_Human]
